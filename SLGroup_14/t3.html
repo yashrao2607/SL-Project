@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title><!-- Fingerprints to Geometric Attention</title>
+<!-- KaTeX for exact LaTeX math typography -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}]});"></script>
+<style>
+  @page {
+    size: letter;
+    margin: 18mm 16mm 18mm 16mm;
+  }
+  body {
+    font-family: "Times New Roman", Times, "Nimbus Roman No9 L", serif;
+    font-size: 9.8pt;
+    line-height: 1.24;
+    color: #000000;
+    margin: 0;
+    padding: 0;
+    text-align: justify;
+    text-justify: inter-word;
+    -webkit-font-smoothing: antialiased;
+  }
+  .paper-container {
+    column-count: 2;
+    column-gap: 6.2mm;
+  }
+  .paper-header-span {
+    width: 100%;
+    margin-bottom: 20px;
+  }
+  .paper-title {
+    font-size: 21pt;
+    font-weight: normal;
+    text-align: center;
+    line-height: 1.22;
+    margin: 6px 0 16px 0;
+    color: #000000;
+  }
+  .author-row {
+    display: flex;
+    justify-content: space-around;
+    text-align: center;
+    margin: 0 auto;
+    width: 96%;
+  }
+  .author-col {
+    flex: 1;
+    text-align: center;
+    font-size: 9.6pt;
+    line-height: 1.25;
+  }
+  .author-name {
+    font-size: 11pt;
+    margin-bottom: 2px;
+  }
+  .author-dept, .author-inst {
+    font-style: italic;
+  }
+  .author-loc {
+    margin-bottom: 1px;
+  }
+  .abstract-block {
+    font-size: 9.2pt;
+    line-height: 1.23;
+    font-weight: bold;
+    text-align: justify;
+    margin-bottom: 6px;
+  }
+  .index-terms {
+    font-size: 9.2pt;
+    line-height: 1.23;
+    font-weight: bold;
+    text-align: justify;
+    margin-bottom: 12px;
+  }
+  .sec-heading {
+    font-variant: small-caps;
+    font-size: 9.8pt;
+    text-align: center;
+    letter-spacing: 0.4px;
+    margin: 12px 0 4px 0;
+    font-weight: bold;
+    break-after: avoid;
+  }
+  .subsec-heading {
+    font-style: italic;
+    font-size: 9.6pt;
+    margin: 8px 0 3px 0;
+    font-weight: bold;
+    break-after: avoid;
+  }
+  p {
+    margin: 0 0 4px 0;
+    text-indent: 1.25em;
+  }
+  p.no-indent {
+    text-indent: 0;
+  }
+  .dropcap {
+    float: left;
+    font-size: 3.15em;
+    line-height: 0.74;
+    margin-top: 3px;
+    margin-right: 3px;
+    margin-bottom: -3px;
+    font-family: "Times New Roman", Times, serif;
+    font-weight: normal;
+  }
+  .small-caps {
+    font-variant: small-caps;
+    font-size: 9.6pt;
+    letter-spacing: 0.2px;
+  }
+  .figure-span {
+    column-span: all;
+    margin: 10px 0 8px 0;
+    text-align: center;
+    page-break-inside: avoid;
+  }
+  .figure-span img {
+    max-width: 100%;
+    height: auto;
+    border: 0.5pt solid #999999;
+  }
+  .fig-caption {
+    font-size: 8.4pt;
+    line-height: 1.24;
+    text-align: justify;
+    margin-top: 4px;
+  }
+  .table-span {
+    column-span: all;
+    margin: 10px 0;
+    page-break-inside: avoid;
+    text-align: center;
+  }
+  .table-header-block {
+    text-align: center;
+    margin-bottom: 3px;
+  }
+  .table-num {
+    font-variant: small-caps;
+    font-size: 9pt;
+    font-weight: bold;
+  }
+  .table-title {
+    font-size: 8.2pt;
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 8pt;
+    line-height: 1.20;
+    margin: 0 auto;
+  }
+  th, td {
+    padding: 3px 5px;
+    text-align: center;
+  }
+  th {
+    border-top: 1.1pt solid #000000;
+    border-bottom: 0.6pt solid #000000;
+    font-weight: bold;
+  }
+  tr.subhead td {
+    border-top: 0.4pt solid #777777;
+    border-bottom: 0.4pt solid #777777;
+    font-style: italic;
+    background-color: #F8F9FA;
+    text-align: left;
+    font-weight: 600;
+  }
+  tr.bottom-rule td {
+    border-bottom: 1.1pt solid #000000;
+  }
+  .equation {
+    text-align: center;
+    margin: 4px 0;
+    font-size: 9.6pt;
+  }
+  ol.references {
+    list-style-position: outside;
+    padding-left: 1.25em;
+    margin: 5px 0 0 0;
+    font-size: 8pt;
+    line-height: 1.22;
+  }
+  ol.references li {
+    text-indent: 0;
+    text-align: left;
+    margin-bottom: 3px;
+  }
+  .enum-list {
+    margin: 4px 0;
+    padding-left: 1.25em;
+  }
+  .enum-item {
+    margin-bottom: 4px;
+    text-indent: -1.25em;
+    padding-left: 1.25em;
+  }
+  .thanks-note {
+    font-size: 8pt;
+    border-top: 0.5pt solid #888888;
+    padding-top: 4px;
+    margin-top: 10px;
+    line-height: 1.22;
+  }
+</style>
+</head>
+<body>
+
+<div class="paper-header-span">
+  <div class="paper-title">
+    <!-- Fingerprints to Geometric Attention:<br>A Statistical Evaluation of Structural Representations for Molecular Property Prediction
+  </div>
+  <div class="author-row">
+    <div class="author-col">
+      <div class="author-name">Yash Yadav</div>
+      <div class="author-dept">School of Engineering &amp; Technology</div>
+      <div class="author-inst">BML Munjal University</div>
+      <div class="author-loc">Gurugram, India</div>
+    </div>
+    <div class="author-col">
+      <div class="author-name">Kartavya Dev</div>
+      <div class="author-dept">School of Engineering &amp; Technology</div>
+      <div class="author-inst">BML Munjal University</div>
+      <div class="author-loc">Gurugram, India</div>
+    </div>
+    <div class="author-col">
+      <div class="author-name">Akshat Nagori</div>
+      <div class="author-dept">School of Engineering &amp; Technology</div>
+      <div class="author-inst">BML Munjal University</div>
+      <div class="author-loc">Gurugram, India</div>
+    </div>
+  </div>
+</div>
+
+<div class="paper-container">
+
+<div class="abstract-block">
+  <b><i>Abstract</i>&mdash;Molecular property prediction is one of the key areas in Computer-Aided Drug Design, quantitative structure-activity analysis (QSAR), and computational drug discovery. While self-attention transformers have proven to be viable alternatives to Message Passing Neural Networks (MPNNs), architectures such as the Molecule Attention Transformer (MAT) incorporate explicit 2D topological graph structures and 3D Euclidean inter-atomic distance kernels directly into the attention mechanism. However, literature routinely entangles the advantages of these geometric inductive biases with large-scale pretraining, single-seed random validations, and un-tuned classical baselines. In this paper, we introduce a comprehensive, scientifically sound survey of the effectiveness of MAT, its orthogonal component ablations, standard Graph Convolutional Networks (GCNs), and tuned classical QSAR methods (Random Forest and Support Vector Machines with precomputed Tanimoto kernels). Across seven canonical ADMET benchmarks, stratified random and balanced Bemis-Murcko scaffold cross-validations are performed (5-fold with 5 independent initialization seeds, totaling 2,800 fully paired runs) to evaluate the real-world usefulness of 3D spatial priors. Paired non-parametric Wilcoxon signed-rank tests with Holm-Bonferroni Family-Wise Error Rate correction show that: (1) learned self-attention is essential, with its ablation severely degrading performance across all tasks ($p &lt; 0.001$); (2) 2D topological graph structure provides a small but statistically significant gain on 5 of 7 tasks ($p &lt; 0.05$); but (3) explicit 3D distance kernels show no statistically significant difference on any outcome measure across split regimes ($p &gt; 0.05$). In addition, classical models on ECFP4 fingerprints significantly outperform scratch transformers on all classification benchmarks ($p &lt; 0.001$), while continuous thermodynamic regressions are dominated by transformers. To bridge this performance gap, we propose an ECFP-MAT multimodal late-fusion architecture that combines high-dimensional circular structural priors with spatial representations, matching classical bioactivity classification while maintaining transformer precision on regression.</b>
+</div>
+
+<div class="index-terms">
+  <b><i>Index Terms</i>&mdash;Molecular Representation Learning, Molecule Attention Transformer, Extended-Connectivity Fingerprints, Bemis-Murcko Scaffold Generalization, Inductive Bias, QSAR, Hypothesis Testing.</b>
+</div>
+
+<div class="sec-heading">I. INTRODUCTION</div>
+<p class="no-indent">
+  <span class="dropcap">U</span><span class="small-caps">nderstanding</span> promising candidates for drug development early on in the process requires screening vast chemical space in pharmaceutical discovery libraries against complex pharmacokinetic and safety criteria, broadly termed ADMET (Absorption, Distribution, Metabolism, Excretion, and Toxicity) [11]. Because wet-lab biochemical assays are throughput-constrained and resource-intensive, computational virtual screening serves as an essential preliminary filter to discard molecules with poor solubility, metabolic instability, or receptor binding liabilities before chemical synthesis [3].
+</p>
+<p>
+  For decades, quantitative structure-activity relationship (QSAR) modeling was performed using engineered chemical representations. These include tabular physicochemical descriptors (such as molecular weight, polar surface area, and lipophilicity) and circular topological fingerprints, most notably Extended-Connectivity Fingerprints (ECFP) [2]. When combined with non-linear machine learning algorithms including Random Forest (RF) [3] or Support Vector Machines (SVM) equipped with similarity kernels [4], classical QSAR gained widespread adoption because it is robust, computationally efficient, and resilient to overfitting on small experimental datasets.
+</p>
+<p>
+  With the advent of deep learning, a paradigm shift occurred toward representation learning, in which features are extracted directly from molecular topology without relying on heuristic rules. Molecules are naturally represented as attributed graphs, where atoms are vertices and covalent bonds are edges. Graph Convolutional Networks (GCN) [5] and Message Passing Neural Networks (MPNN) [6] compute permutation-invariant molecular embeddings via localized neighborhood aggregations. Although GNNs capture topological connectivity through message passing, information flow is constrained by the graph diameter. Deep stacks of graph convolutions frequently encounter over-smoothing, where node representations merge and become indistinguishable, limiting communication between distant functional groups.
+</p>
+<p>
+  To overcome these drawbacks, researchers adapted the Transformer architecture [7] from natural language processing to molecular graphs. Unlike standard message-passing networks, self-attention computes interaction scores between all pairs of atoms simultaneously within a single layer. A prominent development in this family is the Molecule Attention Transformer (MAT) proposed by Maziarka et al. [1]. MAT enhances the dense self-attention mechanism by explicitly injecting two structural priors: a normalized 2D adjacency matrix representing covalent bond topology, and a calculated 3D spatial distance matrix derived from computed molecular conformations. By integrating topological connectivity and 3D geometry into a convex linear combination, MAT was designed to embed physical molecular reality into a transformer architecture.
+</p>
+<p>
+  Although there is strong theoretical appeal for MAT, several critical questions remain unaddressed in the published literature. First, MAT was introduced alongside a large-scale self-supervised pretraining scheme involving two million molecules from ZINC and ChEMBL. It is unclear how much of its downstream accuracy stems from the attention architecture itself versus the pretraining dataset. Second, molecular machine learning models are often evaluated on randomly partitioned data, which can produce overly optimistic performance estimates because molecules sharing identical core scaffolds are present in both training and test sets [11], [12]. Third, the marginal predictive benefit of computing 3D Euclidean distances compared to standard 2D graph topology has not been isolated through systematic ablations. Finally, the relative performance of classical fingerprints versus learned transformers on small-scale biological datasets remains insufficiently explored under identical paired cross-validation protocols.
+</p>
+<p>
+  This literature review and statistical evaluation investigates these questions. We examine the theoretical foundations combining classical QSAR, graph convolutions, and attention mechanisms. We then introduce Group 14's controlled benchmark of MAT, baseline models, controlled ablations, an ECFP+MAT late-fusion hybrid, and pretrained checkpoints across seven tasks under both stratified random and Bemis-Murcko scaffold splits. Through 2,940 completed training runs, paired hypothesis testing, and quantitative attention analysis, this review provides an objective assessment of when and why structural inductive biases matter in molecular property prediction.
+</p>
+
+<div class="figure-span">
+  <img src="figures/molecular_ml_evolution.png" alt="Evolution of Molecular Machine Learning Representations">
+  <div class="fig-caption">
+    <b>Fig. 1. Evolution of Molecular Machine Learning Representations.</b> (A) Classical physicochemical scalar descriptors (Hansch, Lipinski). (B) Circular topological fingerprints (ECFP4) hashing atom-centered circular radial neighborhoods into fixed 2,048-bit bit vectors. (C) Graph Neural Networks (GCN/MPNN) performing 1-hop localized message passing over covalent bonds. (D) Molecule Attention Transformer (MAT) performing dense $O(1)$ pairwise attention dynamically regularized by topological connectivity and 3D spatial geometry.
+  </div>
+</div>
+
+<div class="sec-heading">II. PROBLEM STATEMENT AND RESEARCH QUESTIONS</div>
+<p class="no-indent">
+Evaluating machine learning models for molecular property prediction is complicated by chemical distribution shifts, data scarcity, and architectural confounding. Most chemical property databases contain between a few hundred and a few thousand molecules. In this small-data regime, deep architectures with millions of parameters risk severe overfitting, while classical tree-based models on rigid fingerprints often exhibit stronger sample efficiency [3].
+</p>
+<p>
+Furthermore, reporting standards across the literature vary considerably. Many studies report performance on standard random train/test splits. In medicinal chemistry, however, real-world deployment requires models to predict properties for candidate molecules designed around novel chemical scaffolds. Random splits inadvertently leak structural fragments into test partitions, obscuring the true generalization error. Evaluating models on out-of-distribution Bemis-Murcko scaffold splits [12] provides a more honest assessment of practical utility.
+</p>
+<p>
+Finally, while adding 3D conformational coordinates is conceptually appealing, generating 3D conformers computationally via distance geometry algorithms introduces conformer uncertainty and runtime overhead [13]. If the downstream predictive model does not extract measurable signal from pairwise spatial distances beyond what 2D topology already provides, the computational cost of conformer generation is unjustified.
+</p>
+<p>
+To address these empirical and methodological challenges, this study organizes its literature analysis and benchmark evaluation around five explicit research questions:
+</p>
+<div class="enum-list">
+  <div class="enum-item"><b>RQ1 (Architecture vs. Pretraining):</b> Does the predictive performance of the Molecule Attention Transformer stem primarily from its geometry-aware attention architecture, or is it largely an artifact of large-scale self-supervised pretraining?</div>
+  <div class="enum-item"><b>RQ2 (Random vs. Scaffold Generalization):</b> How severely does predictive accuracy degrade when moving from random i.i.d. splits to out-of-distribution Bemis-Murcko scaffold splits, and do geometry-aware models exhibit smaller generalization gaps?</div>
+  <div class="enum-item"><b>RQ3 (Marginal Value of 3D Geometry):</b> Does explicitly providing calculated 3D inter-atomic distance matrices achieve a statistically significant performance gain over 2D graph adjacency and learned self-attention alone?</div>
+  <div class="enum-item"><b>RQ4 (Classical vs. Learned Representations in Small-Data Regimes):</b> Under identical cross-validation partitions and tuning protocols, how do classical fingerprint models (Random Forest, Tanimoto-SVM) compare with learned GCN and MAT representations?</div>
+</div></body></html>
