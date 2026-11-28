@@ -1,0 +1,11 @@
+{
+  "n_raw": 1050,
+  "n_unparsable": 0,
+  "n_multi_fragment": 9,
+  "n_too_large": 3,
+  "n_duplicate_rows_removed": 135,
+  "n_conflicting_label_molecules_dropped": 11,
+  "n_clean": 912,
+  "n_scaffolds": 400,
+  "positive_rate": 0.6842105263157895
+}

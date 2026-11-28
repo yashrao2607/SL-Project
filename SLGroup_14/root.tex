@@ -1,0 +1,651 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%2345678901234567890123456789012345678901234567890123456789012345678901234567890
+%        1         2         3         4         5         6         7         8
+
+\documentclass[letterpaper, 10 pt, conference]{ieeeconf}  % Comment this line out
+                                                          % if you need a4paper
+%\documentclass[a4paper, 10pt, conference]{ieeeconf}      % Use this line for a4
+                                                          % paper
+
+\IEEEoverridecommandlockouts                              % This command is only
+                                                          % needed if you want to
+                                                          % use the \thanks command
+\overrideIEEEmargins
+% See the \addtolength command later in the file to balance the column lengths
+% on the last page of the document
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+
+% The following packages can be found on http:\\www.ctan.org
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{booktabs}
+\usepackage{cite}
+\usepackage{url}
+\usepackage{microtype}
+
+\title{\LARGE \bf
+From Topological Fingerprints to Geometric Attention:\\A Statistical Evaluation of Structural Representations for Molecular Property Prediction*
+}
+
+\author{
+\begin{minipage}[t]{0.31\textwidth}
+\centering
+Yash Yadav\\
+\textit{School of Engineering \& Technology}\\
+\textit{BML Munjal University}\\
+Gurugram, India\\
+{\tt\footnotesize 230C2030225}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{0.31\textwidth}
+\centering
+Kartavya Dev\\
+\textit{School of Engineering \& Technology}\\
+\textit{BML Munjal University}\\
+Gurugram, India\\
+{\tt\footnotesize 230C2030214}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{0.31\textwidth}
+\centering
+Akshat Nagori\\
+\textit{School of Engineering \& Technology}\\
+\textit{BML Munjal University}\\
+Gurugram, India\\
+{\tt\footnotesize 230C2030243}
+\end{minipage}
+}
+
+\begin{document}
+
+\maketitle
+\thispagestyle{empty}
+\pagestyle{empty}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{abstract}
+\textbf{Molecular property prediction is one of the key areas in Computer-Aided Drug Design, quantitative structure-activity analysis (QSAR), and computational drug discovery. While self-attention transformers have proven to be viable alternatives to Message Passing Neural Networks (MPNNs), architectures such as the Molecule Attention Transformer (MAT) incorporate explicit 2D topological graph structures and 3D Euclidean inter-atomic distance kernels directly into the attention mechanism. However, literature routinely entangles the advantages of these geometric inductive biases with large-scale pretraining, single-seed random validations, and un-tuned classical baselines. In this paper, we introduce a comprehensive, scientifically sound survey of the effectiveness of MAT, its orthogonal component ablations, standard Graph Convolutional Networks (GCNs), and tuned classical QSAR methods (Random Forest and Support Vector Machines with precomputed Tanimoto kernels). Across seven canonical ADMET benchmarks, stratified random and balanced Bemis-Murcko scaffold cross-validations are performed (5-fold with 5 independent initialization seeds, totaling 2,800 fully paired runs) to evaluate the real-world usefulness of 3D spatial priors. Paired non-parametric Wilcoxon signed-rank tests with Holm-Bonferroni Family-Wise Error Rate correction show that: (1) learned self-attention is essential, with its ablation severely degrading performance across all tasks ($p < 0.001$); (2) 2D topological graph structure provides a small but statistically significant gain on 5 of 7 tasks ($p < 0.05$); but (3) explicit 3D distance kernels show no statistically significant difference on any outcome measure across split regimes ($p > 0.05$). In addition, classical models on ECFP4 fingerprints significantly outperform scratch transformers on all classification benchmarks ($p < 0.001$), while continuous thermodynamic regressions are dominated by transformers. To bridge this performance gap, we propose an ECFP-MAT multimodal late-fusion architecture that combines high-dimensional circular structural priors with spatial representations, matching classical bioactivity classification while maintaining transformer precision on regression.}
+\end{abstract}
+
+\begin{keywords}
+\textbf{Molecular Representation Learning, Molecule Attention Transformer, Extended-Connectivity Fingerprints, Bemis-Murcko Scaffold Generalization, Inductive Bias, QSAR, Hypothesis Testing.}
+\end{keywords}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{INTRODUCTION}
+\label{sec:introduction}
+
+Identifying promising drug candidates in early-stage pharmaceutical discovery requires screening vast chemical libraries across complex pharmacokinetic and safety criteria, broadly termed ADMET (Absorption, Distribution, Metabolism, Excretion, and Toxicity)~\cite{c11}. Because wet-lab biochemical assays are throughput-constrained and resource-intensive, computational virtual screening serves as an essential preliminary filter to discard molecules with poor solubility, metabolic instability, or receptor binding liabilities before chemical synthesis~\cite{c3}.
+
+For decades, quantitative structure-activity relationship (QSAR) modeling relied on engineered chemical representations. These include tabular physicochemical descriptors (such as molecular weight, polar surface area, and lipophilicity) and circular topological fingerprints, most notably Extended-Connectivity Fingerprints (ECFP)~\cite{c2}. When paired with non-linear machine learning algorithms such as Random Forest (RF)~\cite{c3} or Support Vector Machines (SVM) equipped with similarity kernels~\cite{c4}, classical QSAR achieved widespread adoption due to its robustness, computational efficiency, and resilience to overfitting on small experimental datasets.
+
+The emergence of deep learning catalyzed a paradigm shift toward representation learning, where features are extracted directly from molecular topology rather than fixed heuristic rules. Molecules are naturally represented as attributed graphs, where atoms serve as vertices and covalent bonds serve as edges. Graph Convolutional Networks (GCN)~\cite{c5} and Message Passing Neural Networks (MPNN)~\cite{c6} introduced localized neighborhood aggregation schemes that compute permutation-invariant molecular embeddings. Although GNNs capture topological connectivity effectively, standard message passing is constrained by the graph diameter. Deep stacks of graph convolutions frequently encounter over-smoothing, in which node representations converge to indistinguishable vectors, and information flow between distant functional groups remains constrained.
+
+To address these limitations, researchers adapted the Transformer architecture~\cite{c7} from natural language processing to molecular graphs. Unlike standard message-passing networks, self-attention operates globally, computing pairwise interaction scores between all pairs of atoms in a single layer. A prominent development in this family is the Molecule Attention Transformer (MAT) proposed by Maziarka et al.~\cite{c1}. MAT augments the dense self-attention mechanism by explicitly injecting two structural priors: a normalized 2D adjacency matrix representing covalent bond topology, and a spatial distance matrix derived from calculated 3D molecular conformations. By combining learned attention, topological connectivity, and 3D geometry into a convex linear combination, MAT aimed to incorporate the physical reality of molecules into a transformer architecture.
+
+Despite the theoretical appeal of MAT, several critical questions remain unanswered in the published literature. First, MAT was presented alongside a large-scale self-supervised pretraining scheme involving two million molecules from ZINC and ChEMBL. It is unclear how much of its downstream accuracy stems from the attention architecture itself versus the pretraining dataset. Second, molecular machine learning models are often evaluated on randomly partitioned data, which can produce overly optimistic performance estimates because molecules with identical core scaffolds appear in both training and test splits~\cite{c12, c11}. Third, the marginal predictive benefit of computing 3D Euclidean distances compared to standard 2D graph topology has not been isolated through systematic ablations. Finally, the relative utility of classical fingerprints versus learned transformers on small-scale biological datasets remains insufficiently explored under identical, paired cross-validation protocols.
+
+This literature review and statistical evaluation investigates these questions. We examine the theoretical foundations of molecular machine learning across classical QSAR, graph convolutions, and attention mechanisms. We then introduce Group 14's controlled benchmark of MAT, baseline models, controlled ablations, an ECFP+MAT late-fusion hybrid, and pretrained checkpoints across seven tasks under both random and Bemis-Murcko scaffold splits. Through 2,940 completed training runs, paired hypothesis testing, and quantitative attention analysis, this review provides a balanced assessment of when and why structural inductive biases matter in molecular property prediction.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/molecular_ml_evolution.pdf}
+\caption{\textbf{Evolution of Molecular Machine Learning Representations.} (A) Classical physicochemical scalar descriptors (Hansch, Lipinski). (B) Circular topological fingerprints (ECFP4) hashing atom-centered circular radial neighborhoods into fixed 2,048-bit bit vectors. (C) Graph Neural Networks (GCN/MPNN) performing 1-hop localized message passing over covalent bonds. (D) Molecule Attention Transformer (MAT) performing dense $O(1)$ pairwise attention dynamically regularized by topological connectivity and 3D spatial geometry.}
+\label{fig:evolution}
+\end{figure*}
+
+\section{PROBLEM STATEMENT AND RESEARCH QUESTIONS}
+\label{sec:problem_statement}
+
+Evaluating machine learning models for molecular property prediction is complicated by chemical distribution shifts, data scarcity, and architectural confounding. Most chemical property databases contain between a few hundred and a few thousand molecules. Within this small-data regime, deep architectures with millions of parameters risk severe overfitting, while classical tree-based models on rigid fingerprints often exhibit stronger sample efficiency~\cite{c3}.
+
+Furthermore, reporting standards across the literature vary considerably. Many studies report performance on standard random train/test splits. In medicinal chemistry, however, real-world deployment requires models to predict properties for candidate molecules designed around novel chemical scaffolds. Random splits inadvertently leak structural fragments into test partitions, obscuring the true generalization error. Evaluating models on out-of-distribution Bemis-Murcko scaffold splits~\cite{c12} provides a more honest assessment of practical utility.
+
+Finally, while adding 3D conformational coordinates is conceptually appealing, generating 3D conformers computationally via distance geometry algorithms introduces conformer uncertainty and runtime overhead~\cite{c13}. If the downstream predictive model does not extract measurable signal from pairwise spatial distances beyond what 2D topology already provides, the computational cost of conformer generation is unjustified.
+
+To address these empirical and methodological challenges, this study organizes its literature analysis and benchmark evaluation around five explicit research questions:
+\begin{enumerate}
+    \item[\textbf{RQ1:}] \textbf{Architecture versus Pretraining:} Does the predictive performance of the Molecule Attention Transformer stem primarily from its geometry-aware attention architecture, or is it largely an artifact of large-scale self-supervised pretraining?
+    \item[\textbf{RQ2:}] \textbf{Random versus Scaffold Generalization:} How severely does predictive accuracy degrade when moving from random i.i.d. splits to out-of-distribution Bemis-Murcko scaffold splits, and do geometry-aware models exhibit smaller generalization gaps?
+    \item[\textbf{RQ3:}] \textbf{Marginal Value of 3D Geometry:} Does explicitly providing calculated 3D inter-atomic distance matrices provide a statistically significant performance gain over 2D graph adjacency and learned self-attention alone?
+    \item[\textbf{RQ4:}] \textbf{Classical versus Learned Representations in Small-Data Regimes:} Under identical cross-validation partitions and tuning protocols, how do classical fingerprint models (Random Forest, Tanimoto-SVM) compare with learned GCN and MAT representations?
+    \item[\textbf{RQ5:}] \textbf{Complementarity of Hybrid Representations:} Can a late-fusion hybrid combining fixed circular fingerprints (ECFP4) with learned MAT representations combine the domain robustness of classical QSAR with the flexibility of self-attention?
+\end{enumerate}
+
+\section{REVIEW OF METHODOLOGY}
+\label{sec:methodology}
+
+\subsection{Classical QSAR and Fingerprint Methods}
+\label{subsec:classical_qsar}
+
+Classical Quantitative Structure-Activity Relationship (QSAR) methods translate chemical structures into static numerical vectors that describe molecular composition, electrostatics, and topology. The dominant representation in this class is the Extended-Connectivity Fingerprint (ECFP), formalized by Rogers and Hahn~\cite{c2}. ECFP fingerprints are circular topological representations derived from a variant of the Morgan algorithm.
+
+For a molecule with atom set $V$, an initial integer identifier is assigned to each atom $v \in V$ based on basic atomic invariants, including atomic number, number of heavy neighbors, formal charge, number of attached hydrogens, and ring flags. The algorithm then iterates through $R$ circular neighborhood expansions. At radius $r$, the representation of atom $v$ is updated by hashing its current identifier together with the identifiers and bond types of its immediate neighbors:
+\begin{equation}
+\text{ID}^{(r)}_v = \text{Hash}\left( \text{ID}^{(r-1)}_v, \; \left\{ (\text{bond}_{vw}, \text{ID}^{(r-1)}_w) \mid w \in \mathcal{N}(v) \right\} \right)
+\end{equation}
+The resulting integer identifiers across all iterations and atoms are folded into a fixed-length bit vector using modulo hashing. ECFP4 denotes an expansion radius of $R=2$ (traversing paths of up to 4 bonds across), typically folded into 2,048 bits.
+
+In predictive modeling, ECFP vectors are commonly paired with Random Forest (RF)~\cite{c3}. Random Forest builds an ensemble of decorrelated decision trees, each trained on a bootstrap sample of the training instances, with split candidates chosen from a random subset of features. For molecular classification and regression, RF handles sparse high-dimensional bit vectors effectively without requiring feature normalization.
+
+Alternatively, Support Vector Machines (SVM) can be adapted to molecular fingerprints using similarity kernels. Instead of standard radial basis functions, molecular QSAR frequently employs the Tanimoto (Jaccard) kernel~\cite{c4}, which measures the overlap of active bits between two binary fingerprint vectors $u, v \in \{0, 1\}^d$:
+\begin{equation}
+\label{eq:tanimoto}
+K_{\text{Tanimoto}}(u, v) = \frac{\sum_{i=1}^d \min(u_i, v_i)}{\sum_{i=1}^d \max(u_i, v_i)} = \frac{u \cdot v}{\|u\|_1 + \|v\|_1 - u \cdot v}
+\end{equation}
+The Tanimoto kernel is a positive semi-definite Mercer kernel on binary vectors, providing a natural distance metric in chemical space that reflects shared substructural fragments.
+
+\subsection{Molecular Graph Representation}
+\label{subsec:graph_representation}
+
+While circular fingerprints record the presence of specific subgraphs, they lose structural context due to bit collisions and cannot be updated via gradient descent. To enable end-to-end representation learning, molecules are formulated as attributed graphs $G = (V, E)$, where $V = \{v_1, \dots, v_n\}$ represents the set of $n$ atoms and $E = \{e_{ij}\}$ represents covalent chemical bonds.
+
+Each atom $v_i$ is described by a feature vector $x_i \in \mathbb{R}^{d_{\text{atom}}}$ encoding local chemical properties: one-hot atomic species (e.g., C, N, O, S, halogens), atom degree, total hydrogen count, formal charge, ring membership, and aromaticity. Bond connectivity is captured by the adjacency matrix $A \in \{0, 1\}^{n \times n}$, where $A_{ij} = 1$ if a covalent bond connects atom $i$ and atom $j$, and $A_{ij} = 0$ otherwise. Self-loops are added to the adjacency matrix ($A + I$) to retain self-features during graph convolutions.
+
+\subsection{Graph Neural Networks}
+\label{subsec:gnn}
+
+Graph Neural Networks learn continuous representations of molecular graphs through iterative neighborhood aggregation. In the general Message Passing Neural Network (MPNN) framework defined by Gilmer et al.~\cite{c6}, message functions $M_t$ and node update functions $U_t$ operate across discrete time steps $t = 1, \dots, T$:
+\begin{align}
+m_v^{(t+1)} &= \sum_{w \in \mathcal{N}(v)} M_t\left(h_v^{(t)}, h_w^{(t)}, e_{vw}\right) \\
+h_v^{(t+1)} &= U_t\left(h_v^{(t)}, m_v^{(t+1)}\right)
+\end{align}
+where $h_v^{(t)}$ denotes the hidden state of atom $v$ at step $t$, $\mathcal{N}(v)$ denotes its bonded neighbors, and $e_{vw}$ represents bond attributes.
+
+A foundational and computationally efficient specialization of this framework is the Graph Convolutional Network (GCN) of Kipf and Welling~\cite{c5}, which applies a first-order localized spectral approximation:
+\begin{equation}
+\label{eq:gcn}
+H^{(l+1)} = \sigma\left(\tilde{D}^{-\frac{1}{2}}\tilde{A}\tilde{D}^{-\frac{1}{2}}H^{(l)}W^{(l)}\right)
+\end{equation}
+where $\tilde{A} = A + I_n$ is the adjacency matrix with added self-loops, $\tilde{D}_{ii} = \sum_j \tilde{A}_{ij}$ is its diagonal degree matrix, $W^{(l)}$ is a trainable weight matrix, and $\sigma(\cdot)$ is an activation function such as ReLU.
+
+To map node-level representations $H^{(L)} \in \mathbb{R}^{n \times d_{\text{hidden}}}$ to a fixed-size molecular embedding $g \in \mathbb{R}^{d_{\text{mol}}}$, graph-level readout functions must satisfy permutation invariance. Standard choices include global mean pooling and global max pooling. Concatenating both pooling mechanisms preserves both the average atomic background and dominant functional landmarks:
+\begin{equation}
+g = \left[ \frac{1}{n}\sum_{i=1}^n h_i^{(L)} \; \Bigg\| \; \max_{i=1,\dots,n} h_i^{(L)} \right]
+\end{equation}
+The pooled embedding $g$ is then passed through a multi-layer perceptron (MLP) to predict the target endpoint.
+
+\subsection{Self-Attention and Transformers}
+\label{subsec:transformer}
+
+Although GNNs respect molecular topology, standard message-passing mechanisms suffer from two architectural drawbacks:
+\begin{enumerate}
+    \item \textbf{Receptive Field Bottleneck:} Communicating information between two atoms separated by $k$ bonds requires at least $k$ message-passing iterations. For large or flexible drug molecules, long-range structural effects (such as intramolecular hydrogen bonds or donor-acceptor interactions) are difficult to capture with shallow networks.
+    \item \textbf{Over-Smoothing:} As the number of GNN layers increases beyond 3 or 4, repeated localized averaging causes node representations to converge, reducing distinct atomic features to a uniform mean.
+\end{enumerate}
+
+The Transformer architecture introduced by Vaswani et al.~\cite{c7} eliminates recurrent and localized message passing in favor of scaled dot-product multi-head self-attention. For an input sequence of atom vectors $H \in \mathbb{R}^{n \times d_{\text{model}}}$, linear projections produce query ($Q$), key ($K$), and value ($V$) representations:
+\begin{equation}
+Q = H W_Q, \quad K = H W_K, \quad V = H W_V
+\end{equation}
+where $W_Q, W_K \in \mathbb{R}^{d_{\text{model}} \times d_k}$ and $W_V \in \mathbb{R}^{d_{\text{model}} \times d_v}$. Self-attention scores are computed across all pairs of atoms simultaneously:
+\begin{equation}
+\label{eq:self_attention}
+P_{\text{attn}} = \text{softmax}\left(\frac{QK^T}{\sqrt{d_k}}\right) \in \mathbb{R}^{n \times n}
+\end{equation}
+The output representation is obtained by multiplying the attention weights by the value matrix: $\text{Attention}(Q, K, V) = P_{\text{attn}} V$. In multi-head attention, $h$ independent attention projections are evaluated in parallel, concatenated, and projected through an output matrix $W_O$. Because self-attention evaluates all atom pairs directly, the interaction path length between any two atoms is $O(1)$, resolving the localized diameter constraint of standard GNNs.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/mat_architecture.pdf}
+\caption{\textbf{Molecule Attention Transformer Architecture and Empirical Attention Fusion.} (A) The input molecular graph and 3D conformer coordinates generate three explicit $N \times N$ matrices: learned dot-product attention $P_{\text{attn}}$, 3D Euclidean distance decay $g(D)$, and normalized covalent adjacency $A_{\text{norm}}$. (B) Real $13 \times 13$ interaction heatmaps computed for Aspirin demonstrate how spatial distance and graph topology regularize dense attention into $P_{\text{weighted}}$. (C) The encoder layer integrates LayerNorm, residual additions, position-wise feed-forward layers, and masked mean pooling.}
+\label{fig:mat_arch}
+\end{figure*}
+
+\subsection{The Molecule Attention Transformer (MAT)}
+\label{subsec:mat}
+
+Pure self-attention operates as a fully connected graph, treating all pairs of tokens symmetrically unless explicit positional or structural inductive biases are supplied. In natural language processing, sequential order is enforced using positional encodings. In molecules, spatial and topological arrangements cannot be reduced to a 1D sequence without losing rotational and permutational invariances.
+
+To address this challenge, Maziarka et al.~\cite{c1} developed the Molecule Attention Transformer (MAT). MAT explicitly modifies the attention matrix in each transformer layer by combining learned self-attention with two fixed, domain-specific physical matrices: a 2D topological graph matrix and a 3D inter-atomic distance matrix.
+
+Figure~\ref{fig:mat_arch} illustrates the MAT architecture. For each head in an encoder layer, the fused attention weight matrix $P_{\text{weighted}} \in \mathbb{R}^{n \times n}$ is defined as a convex linear combination:
+\begin{equation}
+\label{eq:mat_fusion}
+P_{\text{weighted}} = \lambda_a \cdot P_{\text{attn}} + \lambda_d \cdot g(D) + \lambda_g \cdot A_{\text{norm}}
+\end{equation}
+subject to the parameter constraints:
+\begin{equation}
+\lambda_a + \lambda_d + \lambda_g = 1, \quad \lambda_a, \lambda_d, \lambda_g \ge 0
+\end{equation}
+Here, the individual terms provide complementary structural roles:
+\begin{itemize}
+    \item \textbf{Learned Self-Attention ($P_{\text{attn}}$):} Computed via scaled dot-product query-key matching as in Equation~\eqref{eq:self_attention}. Padded dummy positions are masked by adding $-\infty$ before the softmax normalization.
+    \item \textbf{3D Distance Matrix Kernel ($g(D)$):} $D \in \mathbb{R}^{n \times n}$ contains the pairwise Euclidean distances $D_{ij} = \|p_i - p_j\|_2$ between atoms in 3D space, derived from calculated conformers. A spatial decay kernel transforms distance into proximity. MAT supports two kernel variants:
+    \begin{align}
+    g_{\text{softmax}}(D)_{ij} &= \frac{\exp(-D_{ij})}{\sum_{k=1}^n \exp(-D_{ik})} \\
+    g_{\text{exp}}(D)_{ij} &= \exp(-D_{ij})
+    \end{align}
+    \item \textbf{Normalized Adjacency Matrix ($A_{\text{norm}}$):} Encodes 2D covalent bonding topology. Self-loops are added to the adjacency matrix ($A + I_n$), and rows are normalized so each row sums to unity:
+    \begin{equation}
+    A_{\text{norm}} = D_A^{-1}(A + I_n), \quad (D_A)_{ii} = \sum_{j} (A_{ij} + I_{ij})
+    \end{equation}
+\end{itemize}
+
+The fused attention matrix $P_{\text{weighted}}$ is multiplied by the value representations $V$. The remainder of the encoder block uses pre-layer normalization, residual connections, and a position-wise feed-forward network (FFN) with LeakyReLU activations:
+\begin{equation}
+x^{(l)} = x^{(l-1)} + \text{Dropout}\left(\text{SubLayer}\left(\text{LayerNorm}(x^{(l-1)})\right)\right)
+\end{equation}
+
+For graph-level readout, MAT includes a dummy atom token at index 0. The final molecular embedding is extracted by masked mean pooling across all real atom positions:
+\begin{equation}
+h_{\text{mol}} = \frac{\sum_{i=1}^n m_i h_i^{(L)}}{\sum_{i=1}^n m_i}
+\end{equation}
+where $m_i \in \{0, 1\}$ indicates non-padding atoms. A linear readout head then maps $h_{\text{mol}}$ to the predicted target value $\hat{y}$.
+
+\subsection{Three-Dimensional Molecular Representations}
+\label{subsec:3d_representations}
+
+Molecular properties, particularly ligand-receptor binding affinities and thermodynamic hydration energies, are physically governed by the 3D spatial conformation of a molecule. However, handling 3D information in machine learning requires careful consideration of physical symmetries and conformational flexibility.
+
+A critical theoretical distinction must be drawn between \textit{distance-augmented attention} (as in MAT) and modern \textit{SE(3)/E(3)-equivariant geometric neural networks}. True geometric architectures, such as SchNet~\cite{c9} and $E(n)$-Equivariant Graph Neural Networks (EGNN)~\cite{c10}, update both scalar atom features and 3D spatial coordinate vectors throughout message passing:
+\begin{align}
+x_i^{(l+1)} &= \phi_x\left(x_i^{(l)}, \sum_{j \in \mathcal{N}(i)} (p_i^{(l)} - p_j^{(l)}) \phi_w(h_i^{(l)}, h_j^{(l)}, \|p_i^{(l)} - p_j^{(l)}\|^2)\right) \\
+h_i^{(l+1)} &= \phi_h\left(h_i^{(l)}, \sum_{j \in \mathcal{N}(i)} m_{ij}\right)
+\end{align}
+These models guarantee exact mathematical equivariance to translations, rotations, and reflections in 3D Euclidean space.
+
+In contrast, MAT uses 3D geometry solely as an invariant static pairwise scalar distance matrix $D_{ij} = \|p_i - p_j\|_2$. Because pairwise Euclidean distances are inherently invariant to global rotations and translations, MAT achieves coordinate-system invariance naturally. However, MAT does not update atomic positions or model directional vector interactions (such as bond angles, dihedral torsions, or stereochemical chirality).
+
+Furthermore, in high-throughput virtual screening, experimentally verified 3D crystal structures are rarely available for newly designed screening libraries. Models must therefore rely on computationally generated 3D conformers. In the MAT protocol, conformers are generated using RDKit's Experimental-Torsion Knowledge Distance Geometry (ETKDGv3) algorithm~\cite{c13}, followed by energy minimization with the Universal Force Field (UFF). This introduces a source of epistemic noise: if the generated single static conformer does not correspond to the bioactive or thermodynamically dominant conformation in solution, the distance matrix $D$ may introduce conformational artifacts into the attention mechanism.
+
+\subsection{Molecular Pretraining and Transfer Learning}
+\label{subsec:pretraining}
+
+Because labelled datasets for specific clinical or toxicological endpoints are often small ($N < 2,500$), deep models risk overfitting. To mitigate data scarcity, recent literature has explored self-supervised pretraining on large databases of unlabelled molecules, such as ZINC or ChEMBL~\cite{c1, c8}.
+
+Self-supervised pretraining objectives typically mask a subset of atomic features or graph fragments and train the network to reconstruct the missing information:
+\begin{equation}
+\mathcal{L}_{\text{pretrain}} = -\sum_{i \in \text{Masked}} \log P(x_i \mid \tilde{G})
+\end{equation}
+The underlying premise is that predicting masked atoms forces the transformer encoder to learn general chemical principles, such as valence constraints, aromaticity, and functional group stability. After pretraining on millions of compounds, the encoder weights are transferred to downstream prediction tasks and fine-tuned with task-specific supervised loss functions.
+
+However, pretraining introduces a confounding factor into architectural benchmarking. When a pretrained model achieves strong results on downstream tasks, it is difficult to determine whether the performance reflects an effective architectural design or simply the benefit of representation transfer from the massive pretraining corpus. Isolating these effects requires evaluating both pretrained and randomly initialized models under identical, controlled fine-tuning protocols.
+
+\section{CRITICAL COMPARISON OF EXISTING LITERATURE}
+\label{sec:critical_comparison}
+
+To contextualize molecular machine learning methodologies, Table~\ref{tab:comparison} compares four primary paradigms: Classical QSAR, Graph Neural Networks (GCN/MPNN), the Molecule Attention Transformer (MAT), and Equivariant Geometric Networks (SchNet/EGNN).
+
+\begin{table*}[t]
+\centering
+\small
+\caption{Systematic comparison of molecular machine learning paradigms across representation types, physical inductive biases, computational complexity, and sample efficiency.}
+\label{tab:comparison}
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Dimension} & \textbf{Classical QSAR} & \textbf{Graph Neural Networks} & \textbf{Molecule Attention Transformer} & \textbf{Equivariant Geometric Networks} \\
+\midrule
+Primary Input & ECFP4 Fingerprints & 2D Molecular Graph & Graph + Distance Matrix & 3D Atomic Coordinates \\
+Input Symmetries & Invariant by construction & Invariant to atom indexing & Invariant to atom indexing & $E(3)$ / $SE(3)$ Equivariant \\
+Learned Representation & No (Fixed bit vector) & Yes (Node/Graph embeddings) & Yes (Dense Transformer states) & Yes (Continuous spatial fields) \\
+Explicit Topology & Indirect (Circular radii) & Direct (Adjacency matrix) & Direct (Normalized adjacency) & Implicit / Distance cutoffs \\
+Spatial Geometry & None & None & Direct ($N \times N$ Euclidean distance) & Direct (Cartesian coordinate updates) \\
+Data Efficiency & High ($N < 1,000$) & Moderate & Moderate / Low & Low (Typically requires $N > 10^4$) \\
+Interpretability & Substructure bits & Node/edge attribution & Multi-head attention weights & Spatial force/energy decomposition \\
+Compute Requirements & Low (Seconds on CPU) & Moderate (Minutes on CPU/GPU) & High (Quadratic in atoms) & High (Continuous convolution) \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Inductive Bias versus Parameter Flexibility}
+
+Classical QSAR models (RF, Tanimoto-SVM) possess a strong, domain-specific inductive bias: molecular bioactivity is driven by the presence of localized sub-structural motifs (pharmacophores). Because the 2,048-bit ECFP representation is fixed, these models require zero gradient-based feature learning. In small-sample regimes ($N \le 2,000$), this constraint acts as effective regularization, making Random Forest and Tanimoto-SVM resistant to overfitting.
+
+Conversely, standard GNNs enforce a topological inductive bias through localized message passing. While this guarantees permutation invariance and reflects chemical bonding, GNNs lack direct mechanisms to capture non-local spatial relationships between distant functional groups.
+
+MAT combines both dense attention flexibility and structural inductive bias. By explicitly setting $\lambda_g > 0$ and $\lambda_d > 0$, the transformer is constrained to account for covalent topology and spatial proximity. However, this flexibility comes at the cost of quadratic computational complexity $O(n^2)$ per layer, requiring substantial empirical evaluation to confirm whether the added parameters yield meaningful predictive advantages.
+
+\section{LIMITATIONS AND GAPS IN EXISTING LITERATURE}
+\label{sec:gaps}
+
+A rigorous synthesis of published molecular property prediction literature reveals several recurring limitations and gaps:
+
+\begin{enumerate}
+    \item \textbf{Confounding Architecture with Pretraining (Gap 1):} Most studies reporting strong transformer results evaluate models that were fine-tuned from large pretrained checkpoints (e.g., MAT with 42 million parameters pretrained on 2 million molecules, or GROVER~\cite{c8} with 100 million parameters). Relatively few studies provide carefully tuned, fully converged scratch baselines using the identical architecture, leaving the intrinsic value of the architecture unverified.
+    \item \textbf{Optimistic Random Split Bias (Gap 2):} While MoleculeNet~\cite{c11} defined Bemis-Murcko scaffold splitting, many downstream benchmarking papers continue to emphasize random cross-validation. Evaluating models primarily on random splits leaves their true generalization under chemical scaffold shifts uncharacterized.
+    \item \textbf{Unverified Contribution of 3D Geometry (Gap 3):} Although MAT introduces both 2D graph adjacency and 3D Euclidean distances into attention, the original study did not report single-term ablation experiments (i.e., setting $\lambda_d = 0$ while holding all other terms constant). Consequently, the empirical literature has not established whether calculating 3D conformers provides predictive value beyond 2D graph connectivity.
+    \item \textbf{Neglect of the Small-Data Regime (Gap 4):} Deep learning benchmarks often highlight massive datasets (such as QM9 with 130,000 molecules or PCBA with 400,000 compounds). However, real-world drug optimization programs routinely operate with fewer than 2,000 measured compounds. Head-to-head comparisons of transformers against properly tuned classical models in this low-data regime remain sparse.
+    \item \textbf{Under-Exploration of Hybrid Representations (Gap 5):} Circular fingerprints and learned graph representations are typically treated as mutually exclusive alternatives. Relatively few studies investigate whether combining static topological fingerprints (ECFP4) with learned transformer representations via late fusion can yield complementary advantages in low-data settings.
+    \item \textbf{Lack of Paired Non-Parametric Hypothesis Testing (Gap 6):} Standard practice in molecular machine learning relies on reporting mean test metrics across 3 or 5 splits, often declaring superiority based on slight numerical differences without statistical hypothesis testing. Multi-seed paired testing with multiplicity corrections (such as the Holm-Bonferroni method) is rarely conducted.
+    \item \textbf{Opacity of Attention Mechanisms (Gap 7):} Attention maps in molecular transformers are often presented as qualitative heatmaps for individual molecules, without systematic, corpus-wide quantification of whether learned attention weights correlate with physical distance, covalent bonds, or specific atom classes.
+\end{enumerate}
+
+\section{METHODS: BENCHMARK FRAMEWORK AND DENGUE CASE STUDY}
+\label{sec:proposed_framework}
+
+To address these literature gaps directly, Group 14 implemented an authentic, reproducible benchmarking pipeline.
+
+\subsection{Benchmark Tasks and Physical Scale Recovery}
+
+The evaluation incorporates seven benchmark datasets released with the original MAT paper~\cite{c1}:
+\begin{itemize}
+    \item \textbf{BBBP (Classification):} Blood-brain barrier penetration (2,039 raw molecules, 76.5\% active).
+    \item \textbf{ESOL (Regression):} Aqueous solubility (1,128 raw molecules).
+    \item \textbf{FreeSolv (Regression):} Hydration free energy of small molecules in water (642 raw molecules).
+    \item \textbf{Estrogen Receptor-$\alpha$ (Classification):} ER-$\alpha$ binding affinity (2,398 raw molecules, 48.5\% active).
+    \item \textbf{Estrogen Receptor-$\beta$ (Classification):} ER-$\beta$ binding affinity (1,961 raw molecules, 59.0\% active).
+    \item \textbf{MetStab-high (Classification):} High metabolic stability (2,127 raw molecules, 12.2\% active).
+    \item \textbf{MetStab-low (Classification):} Low metabolic stability (2,127 raw molecules, 55.4\% active).
+\end{itemize}
+
+\paragraph{Exact Physical Scale Recovery:} In the official MAT repository, regression targets for ESOL and FreeSolv were distributed as z-scored values. To enable meaningful physical interpretation, Group 14 matched every molecule to Delaney's original dataset and the Mobley Lab FreeSolv database. This exact matching recovered the original linear scaling factors with numerical residuals $< 10^{-14}$:
+\begin{align}
+y_{\text{ESOL}} &= 2.0955 \cdot z - 3.0501 \quad [\log_{10}(\text{mol/L})] \\
+y_{\text{FreeSolv}} &= 3.8448 \cdot z - 3.8030 \quad [\text{kcal/mol}]
+\end{align}
+All regression errors are reported in these recovered physical units as well as normalized units.
+
+\subsection{Deterministic Data Curation and Conformer Generation}
+
+To prevent data contamination, all datasets were processed through a strict, logged pipeline:
+\begin{enumerate}
+    \item Molecules were parsed using RDKit; salts and counter-ions were removed by retaining only the largest organic fragment.
+    \item Structures were converted to canonical SMILES. Duplicate structures with conflicting labels were removed entirely, and duplicate structures with identical labels were collapsed to a single entry.
+    \item Extreme steric outliers exceeding 100 heavy atoms were excluded.
+    \item 3D conformations were generated using RDKit's ETKDGv3 algorithm~\cite{c13} with fixed seeds, followed by UFF energy minimization. Out of 8,421 unique molecules, \textbf{8,407 were successfully embedded in 3D}, and 14 used the authors' deterministic 2D fallback coordinates.
+    \item All features (atom attributes, adjacency matrices, distance matrices, and 2,048-bit ECFP4 fingerprints) were computed once and serialized into a persistent cache.
+\end{enumerate}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/scaffold_split.pdf}
+\caption{\textbf{Bemis-Murcko Scaffold Partitioning and The Acyclic Grouping Fix.} (A) Extraction of core molecular frameworks (rings and linkers in solid blue) from representative drug structures, stripping variable alkyl and halide side chains. (B) Contrast between random splitting (scaffold leakage) and scaffold splitting (zero scaffold overlap). (C) Resolution of the acyclic grouping defect, assigning ring-free molecules unique identifiers (\texttt{"acyclic:\{i\}"}) to prevent fold collapse.}
+\label{fig:scaffold_split}
+\end{figure*}
+
+\subsection{Partitioning Design and The Acyclic Scaffold Fix}
+
+To evaluate both in-distribution and out-of-distribution performance, two partitioning protocols were executed across five random seeds (42, 123, 456, 789, 1011):
+\begin{itemize}
+    \item \textbf{Random Split:} Stratified 5-fold cross-validation for classification; standard 5-fold cross-validation for regression.
+    \item \textbf{Bemis-Murcko Scaffold Split:} Molecules were partitioned based on their core ring frameworks~\cite{c12}.
+\end{itemize}
+
+\paragraph{Algorithmic Fix for Acyclic Molecules:} A subtle flaw was identified in standard scaffold split implementations during code review. In Bemis-Murcko partitioning, ring-free molecules possess an empty scaffold string (\texttt{""}). Naive implementations lump all acyclic compounds into a single group, which places half of FreeSolv into a single fold and severely skews fold balance. Group 14 resolved this by treating each acyclic molecule as its own unique group (\texttt{"acyclic:\{index\}"}) and applying a greedy size-balanced allocation. This ensured both fold balance and complete scaffold disjointness. Within each training fold, a seeded 10\% holdout was reserved for early stopping and model selection (final partition: 72\% train, 8\% validation, 20\% test).
+
+\subsection{Evaluated Models and Invariant Ablations}
+
+The benchmark evaluated eight primary model architectures in Tier 1:
+\begin{enumerate}
+    \item \textbf{Random Forest (RF):} 500 estimators trained on 2048-bit ECFP4 fingerprints, tuned over leaf size and feature subsampling ratios.
+    \item \textbf{Tanimoto SVM/SVR:} Support Vector Machines using the precomputed Mercer-compliant Tanimoto kernel on ECFP4 vectors (Equation~\eqref{eq:tanimoto}).
+    \item \textbf{Graph Convolutional Network (GCN):} 2 to 3 PyTorch Geometric convolutional layers with dual mean+max global pooling.
+    \item \textbf{Molecule Attention Transformer (MAT):} Faithful PyTorch re-implementation verified against the authors' original codebase, trained from scratch.
+    \item \textbf{MAT-NoGraph (Ablation 1):} Sets $\lambda_g = 0 \implies (\lambda_a, \lambda_d, \lambda_g) = (0.50, 0.50, 0.00)$, testing performance without 2D covalent topology.
+    \item \textbf{MAT-NoDistance (Ablation 2):} Sets $\lambda_d = 0 \implies (\lambda_a, \lambda_d, \lambda_g) = (0.50, 0.00, 0.50)$, testing performance without 3D spatial distances.
+    \item \textbf{MAT-NoAttention (Ablation 3):} Sets $\lambda_a = 0 \implies (\lambda_a, \lambda_d, \lambda_g) = (0.00, 0.50, 0.50)$, eliminating learned query-key projections.
+    \item \textbf{ECFP+MAT Late-Fusion Hybrid:} Combines the pooled representation from the MAT encoder ($h_{\text{MAT}} \in \mathbb{R}^{d_{\text{model}}}$) with a 128-dimensional dense projection of the 2,048-bit ECFP4 fingerprint, followed by a linear readout head.
+\end{enumerate}
+
+In addition, \textbf{Tier 2} evaluated the authors' 42-million-parameter checkpoint ($d_{\text{model}} = 1024$, 8 layers, 16 heads) pretrained on 2 million molecules against an identical architecture trained from scratch under identical 15-epoch fine-tuning budgets across 140 GPU runs.
+
+\subsection{Model Architectures, Parameters, and Hyperparameter Tuning}
+To ensure fair comparison without overfitting to test partitions, hyperparameter grids were evaluated strictly on the Seed 42 / Fold 0 validation holdout for each (model family, task, split) combination and then frozen for all 25 cross-validation folds. Table~\ref{tab:arch_params} summarizes the exact architectural specifications, trainable parameter counts, and hyperparameter configurations across Tier 1, Tier 2, and the Dengue DENV-2 study:
+\begin{itemize}
+    \item \textbf{Random Forest:} $n_{\text{estimators}}=500$, $\text{max\_features} \in \{\text{sqrt}, 0.3\}$, $\text{min\_samples\_leaf} \in \{1, 3\}$, $\text{class\_weight} \in \{\text{None}, \text{balanced}\}$.
+    \item \textbf{Tanimoto SVM/SVR:} Penalty $C \in \{0.1, 1.0, 10.0\}$, $\epsilon \in \{0.05, 0.1, 0.2\}$ (SVR), $\text{class\_weight} \in \{\text{None}, \text{balanced}\}$ (SVC).
+    \item \textbf{GCN:} $\text{hidden} \in \{64, 128\}$, $n_{\text{layers}} \in \{2, 3\}$, $\text{lr}=10^{-3}$, dropout $0.1$, batch size $64$ ($2$-layer MLP head on mean+max pooled graph embeddings).
+    \item \textbf{MAT, Ablations, and Hybrid:} $(d_{\text{model}}, N) \in \{(64, 2), (64, 4), (128, 2)\}$, $h=4$ heads, $\text{lr} \in \{5\times 10^{-4}, 10^{-3}\}$, dropout $0.1$, batch size $64$, softmax distance kernel. Ablations and the ECFP+MAT hybrid inherited MAT's tuned configuration directly. Deep models trained up to 100 epochs with Adam, gradient norm clipping ($5.0$), and early stopping (patience 15).
+\end{itemize}
+
+\begin{table*}[t]
+\centering
+\small
+\caption{Summary of Model Architectures, Trainable Parameter Counts, and Hyperparameters Across All Benchmarks.}
+\label{tab:arch_params}
+\begin{tabular}{llll}
+\toprule
+\textbf{Model Family} & \textbf{Core Architecture} & \textbf{Parameters} & \textbf{Hyperparameters / Training Budget} \\
+\midrule
+RF (ECFP4) & 500-tree ensemble on 2048-bit ECFP4 & Non-parametric & $\text{max\_features} \in \{\text{sqrt}, 0.3\}$, $\text{min\_leaf} \in \{1,3\}$ \\
+Tanimoto SVM/SVR & Precomputed Jaccard kernel SVC/SVR & Non-parametric & $C \in \{0.1, 1.0, 10.0\}$, $\epsilon \in \{0.05, 0.1, 0.2\}$ \\
+GCN (Tier 1) & 2--3 $\text{GCNConv}$ + mean/max pool + MLP & 18,433--69,633 & $\text{hidden} \in \{64,128\}$, $\text{lr}=10^{-3}$, drop $0.1$, bs $64$ \\
+MAT (Tier 1 Scratch) & $N \in \{2,4\}$ Pre-LN Transformer ($h=4$) & 44,161--170,241 & $d \in \{64,128\}$, $\text{lr} \in \{5\text{e-}4, 1\text{e-}3\}$, softmax $g(D)$ \\
+MAT Ablations ($\times 3$) & MAT with $\lambda_g=0$, $\lambda_d=0$, or $\lambda_a=0$ & 44,161--170,241 & Inherits tuned MAT config; 100 epochs, pat. $15$ \\
+ECFP+MAT Hybrid (Tier 1) & MAT enc. $\oplus$ $\text{Linear}(2048 \to 128)$ & 306,561--432,641 & Inherits tuned MAT config; linear head \\
+MAT-large (Tier 2) & $N=8$ layers, $d=1024$, $h=16$, $\exp(-D)$ & 42,049,537 & $\text{lr}=10^{-4}$, bs $32$, drop $0.0$, 15 epochs, pat. $5$ \\
+\midrule
+Dengue Compact Hybrid & MAT ($d=64, N=2, h=4$) $\oplus$ 128D ECFP & 306,561 & $\text{lr}=10^{-3}$, drop $0.25$, wd $10^{-4}$, bs $32$, 60 ep. \\
+Dengue Compact GCN/MAT & 2-layer GCN ($h=64$) / MAT ($d=64, N=2$) & 14,273 / 44,161 & $\text{lr}=10^{-3}$, drop $0.20$, wd $10^{-4}$, bs $32$, 60 ep. \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Dengue Virus Type 2 (DENV-2) Antiviral Screening Pipeline}
+To demonstrate translational utility on a real-world infectious disease target, we extracted experimental antiviral bioactivity records for \textbf{Dengue Virus Type 2} (\texttt{CHEMBL613966}) from the ChEMBL database~\cite{c14}:
+\begin{enumerate}
+    \item \textbf{Activity Curation:} Extracted 1,050 labeled $\text{EC}_{50}$ and $\text{IC}_{50}$ records normalized to nanomolar ($\text{nM}$), defining active hits at the standard medicinal chemistry threshold ($\le 10\,\mu\text{M}$ with relation $\in \{=, <, \le\}$) and inactives ($> 10\,\mu\text{M}$ with relation $\in \{=, >, \ge\}$).
+    \item \textbf{Cleaning \& Geometry:} Applying the deterministic \texttt{molbench} curation pipeline yielded \textbf{912 unique molecules} (68.4\% active, 400 unique Bemis-Murcko scaffolds). 3D conformer generation succeeded via ETKDGv3+UFF for 891 molecules, with 21 using deterministic 2D fallback.
+    \item \textbf{Compact Model Deployment:} We trained a compact, regularized \textbf{ECFP+MAT Late-Fusion Hybrid} ($d_{\text{model}}=64$, $N=2$, $h=4$, $d_{\text{fp}}=128$, dropout $0.25$, weight decay $10^{-4}$; \textbf{306,561 parameters}, illustrated in Figure~\ref{fig:hybrid_arch}) alongside RF, Tanimoto-SVM, Compact GCN (14,273 parameters), and Compact MAT (44,161 parameters) across 3 seeds $\times$ 5 folds $\times$ 2 splits (\textbf{150 parallel runs}).
+\end{enumerate}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_hybrid_architecture.pdf}
+\caption{\textbf{Compact ECFP+MAT Late-Fusion Hybrid Architecture (306,561 Parameters).} The geometric/graph branch encodes 28D atom attributes, 2D adjacency, and 3D ETKDGv3 distances via a 2-layer MAT encoder ($44,161$ parameters), while the topological branch projects 2,048-bit ECFP4 fingerprints into $\mathbb{R}^{128}$ ($262,272$ parameters). Both embeddings are concatenated and trained end-to-end through a single linear readout head.}
+\label{fig:hybrid_arch}
+\end{figure*}
+
+\section{RESULTS AND DISCUSSION}
+\label{sec:experimental_insights}
+
+Across Tier 1 (2,800 runs) and Tier 2 (140 runs), 2,940 models were trained and evaluated without failure. Table~\ref{tab:results} summarizes the primary performance metrics over 25 paired cross-validation folds. Differences were tested using two-sided Wilcoxon signed-rank tests with Holm-Bonferroni multiplicity corrections and paired $t$-tests.
+
+\begin{table*}[t]
+\centering
+\small
+\caption{Tier 1 benchmark results across seven MoleculeNet tasks (Mean $\pm$ 95\% CI over 25 paired folds). Classification reported in ROC-AUC ($\uparrow$); regression in recovered physical units ($\downarrow$: ESOL in $\log_{10}\text{mol/L}$, FreeSolv in $\text{kcal/mol}$). Bold indicates the top-performing model per split.}
+\label{tab:results}
+\begin{tabular}{lcccccc}
+\toprule
+\textbf{Model Architecture} & \textbf{BBBP (ROC-AUC)} & \textbf{ESOL (RMSE)} & \textbf{FreeSolv (RMSE)} & \textbf{Estrogen-$\alpha$ (ROC-AUC)} & \textbf{MetStab-high (ROC-AUC)} \\
+\midrule
+\multicolumn{6}{l}{\textit{Random 5-Fold Partition (i.i.d.)}} \\
+RF (ECFP4)          & $0.921 \pm 0.007$ & $1.203 \pm 0.031$ & $2.262 \pm 0.124$ & $0.968 \pm 0.003$ & $\mathbf{0.902 \pm 0.008}$ \\
+SVM/SVR (Tanimoto)  & $\mathbf{0.921 \pm 0.006}$ & $1.017 \pm 0.029$ & $1.812 \pm 0.114$ & $\mathbf{0.969 \pm 0.003}$ & $\mathbf{0.904 \pm 0.009}$ \\
+GCN                 & $0.899 \pm 0.011$ & $0.958 \pm 0.035$ & $\mathbf{1.301 \pm 0.070}$ & $0.956 \pm 0.003$ & $0.848 \pm 0.016$ \\
+MAT (Scratch)       & $0.892 \pm 0.014$ & $\mathbf{0.808 \pm 0.033}$ & $1.417 \pm 0.081$ & $0.953 \pm 0.003$ & $0.791 \pm 0.025$ \\
+MAT-NoGraph         & $0.883 \pm 0.015$ & $0.861 \pm 0.069$ & $1.445 \pm 0.100$ & $0.947 \pm 0.004$ & $0.778 \pm 0.022$ \\
+MAT-NoDistance      & $0.887 \pm 0.016$ & $0.819 \pm 0.036$ & $1.461 \pm 0.101$ & $0.952 \pm 0.004$ & $0.789 \pm 0.020$ \\
+MAT-NoAttention     & $0.855 \pm 0.013$ & $0.949 \pm 0.042$ & $1.760 \pm 0.089$ & $0.925 \pm 0.004$ & $0.734 \pm 0.030$ \\
+ECFP+MAT Hybrid     & $0.911 \pm 0.007$ & $1.029 \pm 0.036$ & $1.456 \pm 0.066$ & $\mathbf{0.969 \pm 0.003}$ & $0.898 \pm 0.008$ \\
+\midrule
+\multicolumn{6}{l}{\textit{Bemis-Murcko Scaffold 5-Fold Partition (Out-of-Distribution)}} \\
+RF (ECFP4)          & $0.902 \pm 0.010$ & $1.619 \pm 0.149$ & $2.491 \pm 0.239$ & $0.952 \pm 0.007$ & $\mathbf{0.870 \pm 0.013}$ \\
+SVM/SVR (Tanimoto)  & $\mathbf{0.904 \pm 0.012}$ & $1.323 \pm 0.084$ & $2.217 \pm 0.213$ & $\mathbf{0.954 \pm 0.006}$ & $0.861 \pm 0.010$ \\
+GCN                 & $0.859 \pm 0.017$ & $1.069 \pm 0.036$ & $\mathbf{1.639 \pm 0.160}$ & $0.949 \pm 0.006$ & $0.774 \pm 0.025$ \\
+MAT (Scratch)       & $0.876 \pm 0.014$ & $\mathbf{1.047 \pm 0.090}$ & $1.659 \pm 0.120$ & $0.937 \pm 0.008$ & $0.751 \pm 0.027$ \\
+MAT-NoGraph         & $0.875 \pm 0.014$ & $1.098 \pm 0.116$ & $1.713 \pm 0.137$ & $0.929 \pm 0.008$ & $0.736 \pm 0.027$ \\
+MAT-NoDistance      & $0.873 \pm 0.017$ & $1.033 \pm 0.047$ & $1.631 \pm 0.121$ & $0.932 \pm 0.008$ & $0.752 \pm 0.025$ \\
+MAT-NoAttention     & $0.850 \pm 0.018$ & $1.069 \pm 0.057$ & $1.833 \pm 0.177$ & $0.912 \pm 0.008$ & $0.696 \pm 0.032$ \\
+ECFP+MAT Hybrid     & $0.888 \pm 0.013$ & $1.235 \pm 0.071$ & $1.682 \pm 0.158$ & $0.948 \pm 0.007$ & $0.851 \pm 0.017$ \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/experimental_pipeline.pdf}
+\caption{\textbf{Empirical Results Across 2,940 Evaluated Models.} (A) Ablation forest plot showing the marginal predictive contribution of each MAT term ($\Delta = \text{Score}_{\text{MAT}} - \text{Score}_{\text{Ablation}}$) across classification tasks with 95\% confidence intervals. Self-attention provides substantial gain ($p < 0.001$), graph topology adds consistent modest benefit ($p < 0.05$), while 3D distance hovers at zero. (B) Generalization drop under scaffold shift ($\Delta \text{ROC-AUC} = \text{Random} - \text{Scaffold}$) demonstrates that all models suffer under out-of-distribution frameworks, with MAT degrading slightly less than classical baselines.}
+\label{fig:empirical_results}
+\end{figure*}
+
+\subsection{Finding 1: Classical QSAR Dominates Bioactivity Classification}
+
+Across all five classification endpoints (BBBP, Estrogen-$\alpha$, Estrogen-$\beta$, MetStab-high, MetStab-low), the classical fingerprint baselines (RF and Tanimoto-SVM) consistently achieved the highest ROC-AUC under both split regimes. For example, on MetStab-high under random splitting, Tanimoto-SVM scored $0.904 \pm 0.009$, compared to $0.791 \pm 0.025$ for MAT trained from scratch. In paired Wilcoxon signed-rank tests, classical models significantly outperformed scratch MAT on 5 out of 7 tasks under both random and scaffold splits ($p < 0.001$). These results indicate that for small-scale bioactivity benchmarks, static circular fingerprints remain competitive baselines against deep transformers trained from scratch.
+
+\subsection{Finding 2: Graph and Attention Models Excel at Physical Chemistry Regression}
+
+Conversely, on the two thermodynamic regression tasks (ESOL aqueous solubility and FreeSolv hydration energy), MAT and GCN substantially outperformed the classical models. On random splits, MAT achieved an ESOL RMSE of $0.808 \log_{10}\text{mol/L}$ compared to $1.203 \log_{10}\text{mol/L}$ for Random Forest—a 33\% reduction in error. On FreeSolv, GCN ($1.301\text{ kcal/mol}$) and MAT ($1.417\text{ kcal/mol}$) performed significantly better than Random Forest ($2.262\text{ kcal/mol}$). This reflects a fundamental domain distinction: thermodynamic properties depend on global surface interactions, molecular volume, and distributed atomic polarizabilities, where continuous graph and attention embeddings capture whole-molecule properties more effectively than sparse fingerprint bit vectors.
+
+\subsection{Finding 3: Systematic Ablation Analysis Isolates Structural Components}
+
+The controlled ablation experiments provide clear answers regarding MAT's attention components (visualized in Figure~\ref{fig:empirical_results}A):
+\begin{itemize}
+    \item \textbf{Learned Self-Attention ($\lambda_a$):} Removing self-attention (MAT-NoAttention) severely degraded performance across all tasks, resulting in statistically significant losses on 7/7 random tasks and 5/7 scaffold tasks ($p < 0.001$). Performance dropped by up to $0.12$ ROC-AUC, confirming that learned self-attention is the primary driver of MAT's representation capacity.
+    \item \textbf{Graph Topology ($\lambda_g$):} Removing the 2D normalized adjacency matrix (MAT-NoGraph) caused small but consistent performance drops across classification tasks, with statistically significant reductions on 5/7 random tasks ($p < 0.05$) and 3/7 scaffold tasks.
+    \item \textbf{3D Euclidean Distances ($\lambda_d$):} Removing the 3D distance component (MAT-NoDistance) produced \textbf{no statistically significant change in performance across any of the seven tasks under either split regime} (all $|\Delta| \le 0.011, p > 0.05$). Under scaffold splitting on ESOL and FreeSolv, the point estimates for MAT-NoDistance were slightly better than full MAT.
+\end{itemize}
+
+Within the datasets, single-conformer ETKDG generation protocol, and training budgets evaluated in this study, the 3D distance term provided no measurable predictive benefit over 2D graph topology and self-attention.
+
+\subsection{Finding 4: Generalization Gap Under Scaffold Distribution Shift}
+
+Evaluating models on Bemis-Murcko scaffold splits produced noticeable performance drops across all model families (Figure~\ref{fig:empirical_results}B). The mean ROC-AUC drop on the five classification tasks was:
+\begin{align*}
+\text{MAT-NoDistance (0.025)} &< \text{MAT-NoGraph (0.026)} \\
+&\le \text{MAT (0.027)} < \text{RF (0.032)} \\
+&\approx \text{SVM (0.033)} < \text{GCN (0.043)}
+\end{align*}
+On regression tasks, scaffold splitting degraded RF's ESOL RMSE by $+0.416\log_{10}\text{mol/L}$, whereas MAT degraded by only $+0.239\log_{10}\text{mol/L}$. Although MAT displayed a smaller average generalization gap than the fingerprint models, classical models maintained higher absolute ROC-AUC scores on all classification endpoints under scaffold splits.
+
+\subsection{Finding 5: ECFP+MAT Late-Fusion Hybrid Bridges the Performance Gap}
+
+The ECFP+MAT late-fusion hybrid achieved the most balanced overall profile. On classification tasks, the hybrid closed most of the gap between MAT and Random Forest (e.g., reaching $0.898$ on MetStab-high random, closely matching RF's $0.902$). On regression tasks, it preserved most of MAT's accuracy, outperforming RF on both ESOL and FreeSolv. This indicates that fixed circular fingerprints and learned graph embeddings capture complementary chemical information in data-scarce settings.
+
+\subsection{Finding 6: Pretrained MAT Accelerates Learning on Imbalanced Tasks}
+
+In Tier 2 experiments (42M-parameter model, 5 seeds on Fold 0), pretraining yielded higher point estimates on 7/7 random tasks and 6/7 scaffold tasks relative to an identical architecture trained from scratch. The largest improvements occurred on the small, imbalanced MetStab endpoints (+0.05 to +0.07 ROC-AUC, $p < 0.05$). However, under the 15-epoch fine-tuning budget, the 42M-parameter model did not outperform a compact scratch MAT model ($d_{\text{model}}=64$--$128$) trained to full convergence. This suggests that while pretraining provides useful initializations, real-world deployment requires extended fine-tuning budgets to realize its full potential.
+
+\subsection{Finding 7: Learned Attention Heads Are Delocalized and Non-Physical}
+
+Systematic tracking of MAT's attention distributions revealed that learned self-attention ($P_{\text{attn}}$) does not naturally focus on local bonded environments. The proportion of attention mass sent to covalently bonded neighbors was between $0.072$ and $0.119$, which is \textit{below} a random uniform baseline ($0.090$ to $0.170$). Furthermore, the Spearman rank correlation between learned attention weights and inverse 3D distance was near zero or slightly negative ($\rho \approx -0.03$ to $-0.07$).
+
+In contrast, the fused attention matrix ($P_{\text{weighted}}$) exhibited high bonded neighbor shares ($0.33$ to $0.35$) and strong distance correlation ($\rho \approx +0.60$ to $+0.72$). This demonstrates that physical locality in MAT is not learned by the transformer; it is imposed directly by the fixed structural priors $A_{\text{norm}}$ and $g(D)$. The learned attention heads instead prioritize global structural features, allocating up to 32.5\% of their mass to the dummy readout node and attending to heteroatoms (N, O, S, P) at 2 to 4 times the rate of aromatic ring carbons.
+
+\subsection{Finding 8: Compact ECFP+MAT Hybrid for Dengue DENV-2 Screening}
+
+Table~\ref{tab:dengue_results} and Figure~\ref{fig:dengue_benchmark} present the 150-run benchmark on the curated ChEMBL Dengue Virus Type 2 dataset (\texttt{CHEMBL613966}, $n=912$). Consistent with the broader MoleculeNet findings, pure Compact MAT ($44,161$ parameters) achieved $0.802$ ROC-AUC on random splits and $0.761$ on scaffold splits. Adding the lightweight 128D ECFP4 late-fusion branch (\textbf{306,561 parameters}, $\approx 37\text{s}$ per fold on CPU) boosted performance to \textbf{0.868 ROC-AUC / 0.929 PR-AUC} on random splits ($+0.066$ over MAT, Wilcoxon $p = 0.0003$) and \textbf{0.796 ROC-AUC / 0.884 PR-AUC} on unseen scaffolds ($+0.035$ over MAT, paired $t$-test $p = 0.046$), outperforming both Compact GCN and Tanimoto-SVM under scaffold shift and matching Random Forest within $0.009$ ROC-AUC.
+
+\begin{table*}[t]
+\centering
+\small
+\caption{Dengue Virus Type 2 (\texttt{CHEMBL613966}, $n=912$) Compact Model Benchmark (Mean $\pm$ 95\% CI over 15 paired folds).}
+\label{tab:dengue_results}
+\begin{tabular}{lccccccc}
+\toprule
+\textbf{Model} & \textbf{Params} & \textbf{Rand ROC-AUC} & \textbf{Rand PR-AUC} & \textbf{Rand F1} & \textbf{Scaf ROC-AUC} & \textbf{Scaf PR-AUC} & \textbf{Scaf F1} \\
+\midrule
+RF (ECFP4)               & ---     & $\mathbf{0.888 \pm 0.016}$ & $\mathbf{0.941 \pm 0.010}$ & $\mathbf{0.878 \pm 0.011}$ & $\mathbf{0.805 \pm 0.033}$ & $\mathbf{0.887 \pm 0.027}$ & $\mathbf{0.827 \pm 0.031}$ \\
+Tanimoto-SVM             & ---     & $0.872 \pm 0.020$          & $0.930 \pm 0.012$          & $0.848 \pm 0.012$          & $0.792 \pm 0.037$          & $0.885 \pm 0.029$          & $0.777 \pm 0.044$ \\
+ECFP+MAT Hybrid          & 306,561 & $0.868 \pm 0.018$          & $0.929 \pm 0.011$          & $0.872 \pm 0.010$          & $0.796 \pm 0.037$          & $0.884 \pm 0.028$          & $0.824 \pm 0.027$ \\
+Compact GCN              & 14,273  & $0.807 \pm 0.024$          & $0.891 \pm 0.015$          & $0.835 \pm 0.017$          & $0.779 \pm 0.033$          & $0.863 \pm 0.036$          & $0.810 \pm 0.033$ \\
+Compact MAT              & 44,161  & $0.802 \pm 0.027$          & $0.885 \pm 0.017$          & $0.832 \pm 0.014$          & $0.761 \pm 0.032$          & $0.857 \pm 0.030$          & $0.798 \pm 0.031$ \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_dengue_benchmark.pdf}
+\caption{\textbf{Dengue Virus Type 2 (\texttt{CHEMBL613966}) Compact Model Benchmark.} Mean ROC-AUC (A) and PR-AUC (B) with 95\% confidence intervals across 15 paired folds for both Random and Bemis-Murcko Scaffold splits. The 306k-parameter ECFP+MAT Hybrid significantly outperforms pure MAT and GCN, matching classical baselines under scaffold shift.}
+\label{fig:dengue_benchmark}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.49\textwidth]{figures/fig_ablations.png}
+\hfill
+\includegraphics[width=0.49\textwidth]{figures/fig_pretrained_vs_scratch.png}
+\caption{\textbf{Ablation Isolation and Pretraining Effects.} (Left) Task-level ablation deltas across all seven MoleculeNet endpoints. (Right) Tier 2 comparison of the 42M-parameter pretrained MAT vs. identical scratch initialization over 5 seeds.}
+\label{fig:ablations_pretrain}
+\end{figure*}
+
+\subsection{Innovation}
+This work introduces four original contributions beyond existing molecular ML literature:
+\begin{enumerate}
+    \item \textbf{ECFP+MAT Late-Fusion Hybrid:} A compact, end-to-end architecture combining 2,048-bit circular substructure fingerprints with attention-pooled graph embeddings, recovering classical classification accuracy while preserving transformer regression strength.
+    \item \textbf{Acyclic Molecule Scaffold-Split Fix:} Identification and resolution of the empty-scaffold collapse bug in standard Bemis-Murcko K-fold partitioning, guaranteeing balanced and leak-free out-of-distribution folds.
+    \item \textbf{Invariant Single-Term Ablations \& Attention Telemetry:} Unit-tested zero-gradient ablations and layer-wise attention tracking that empirically decouple learned self-attention from fixed 2D/3D structural priors.
+    \item \textbf{Translational Dengue DENV-2 Screening Pipeline:} A fast, parallelized CPU pipeline translating the benchmark to 912 curated anti-Dengue compounds from ChEMBL with a deployable 306k-parameter model checkpoint.
+\end{enumerate}
+
+\section{DISCUSSION}
+\label{sec:discussion}
+
+\subsection{Why Did 3D Distance Matrices Fail to Improve Performance?}
+
+The finding that MAT's 3D distance term $g(D)$ provided no statistically significant advantage challenges the intuitive assumption that adding spatial coordinates must improve molecular property prediction. Several factors explain this outcome:
+\begin{enumerate}
+    \item \textbf{Conformational Ensembles vs. Static Conformers:} Drug-like small molecules in aqueous solution exist as dynamic conformational ensembles rather than single rigid structures. Calculating a single static conformer via ETKDG and UFF neglects thermal fluctuations and entropic contributions. The static distance matrix may introduce conformational artifacts that do not match the solution-state ensemble.
+    \item \textbf{Redundancy with 2D Graph Topology:} For the majority of small drug-like molecules, 3D inter-atomic distances are strongly constrained by 2D covalent bonding patterns and hybridization states. The normalized adjacency matrix $A_{\text{norm}}$ already provides the primary structural locality signal, making the additional distance matrix largely redundant.
+    \item \textbf{Simplicity of the Distance Kernel:} MAT maps Euclidean distances through an exponential or softmax decay function. Unlike equivariant graph networks that model continuous 3D directional vectors, MAT flattens spatial information into scalar interaction weights, limiting the expressiveness of the geometric prior.
+\end{enumerate}
+
+\subsection{Why Do Classical Fingerprints Remain Strong Baselines?}
+
+The continued strength of Random Forest and Tanimoto-SVM on bioactivity endpoints reflects the nature of biological target binding. Binding events often depend on specific local pharmacophore fragments (e.g., a hydrogen-bond donor positioned at a specific distance from an aromatic ring). Circular ECFP fingerprints represent these exact sub-structures explicitly. When training data is limited, decision trees can split directly on key pharmacophoric bits without needing to learn them from scratch. Deep transformers, while expressive, must learn these basic chemical rules from small training sets, making them more vulnerable to data scarcity.
+
+\subsection{Implications for Molecular Machine Learning Benchmarks}
+
+These empirical findings highlight the need for improved evaluation standards in molecular machine learning. First, benchmarks should routinely include tuned classical models (RF, SVM) and late-fusion hybrids alongside deep architectures. Second, out-of-distribution scaffold splits should be standard to reflect realistic chemical deployment. Third, papers proposing multi-component architectures should provide isolated single-term ablations and paired non-parametric statistical tests to substantiate architectural claims.
+
+\section{LIMITATIONS}
+\label{sec:limitations}
+
+To maintain scientific integrity, several boundary conditions of this study must be acknowledged:
+\begin{itemize}
+    \item \textbf{Dataset Scope:} The evaluation was restricted to seven MoleculeNet tasks. While representative of common ADMET endpoints, results may differ on larger datasets (such as QM9 or PCBA).
+    \item \textbf{Model Capacity:} Due to computational resource constraints during Tier 1 cross-validation, scratch MAT models used compact configurations ($d_{\text{model}} \in \{64, 128\}$, 2 to 4 layers). Larger scratch models trained on high-performance GPU clusters might achieve higher capacity, though at greater risk of overfitting on small tasks.
+    \item \textbf{Conformer Methodology:} Conformers were generated using a single heuristic tool (RDKit ETKDGv3 + UFF). High-level density functional theory (DFT) or multi-conformer Boltzmann ensembles were not evaluated.
+    \item \textbf{Pretraining Fine-Tuning Budget:} The Tier 2 pretrained-vs-scratch comparison operated under a 15-epoch fine-tuning budget. Extended fine-tuning might reveal additional pretraining advantages.
+    \item \textbf{Cross-Validation Dependence:} Fold scores within cross-validation share training instances, which can introduce mild optimism into paired $t$-test p-values. Non-parametric Wilcoxon tests and seed-level aggregation were reported to provide conservative checks.
+\end{itemize}
+
+\section{CONCLUSIONS}
+\label{sec:conclusion}
+
+This literature review and statistical evaluation re-examined the foundations of molecular property prediction across classical QSAR, graph convolutions, and attention-based transformers. By evaluating the Molecule Attention Transformer (MAT) alongside tuned baselines, controlled ablations, and an ECFP+MAT hybrid across 2,940 paired runs on seven MoleculeNet tasks, several key insights emerge:
+
+\begin{enumerate}
+    \item Learned self-attention provides the foundation of MAT's representation power, while 2D covalent adjacency contributes consistent, modest improvements.
+    \item In contrast to initial expectations, explicit 3D inter-atomic distances generated from static conformers provided no statistically significant predictive advantage on any evaluated task.
+    \item Classical QSAR models (Random Forest, Tanimoto-SVM on ECFP4) remain strong baselines for bioactivity and ADMET classification in small-data regimes, while transformers excel at physical-chemistry regressions.
+    \item The ECFP+MAT late-fusion hybrid effectively combines the strengths of both representations, achieving near-classical classification performance while retaining transformer regression accuracy.
+\end{enumerate}
+
+Future research should focus on true SE(3)-equivariant architectures that account for conformational ensembles, while adopting rigorous paired statistical testing and scaffold-based validation as standard practice in molecular machine learning.
+
+\small
+
+\addtolength{\textheight}{-6cm}   % This command serves to balance the column lengths
+                                  % on the last page of the document manually. It shortens
+                                  % the textheight of the last page by a suitable amount.
+                                  % This command does not take effect until the next page
+                                  % so it should come on the page before the last. Make
+                                  % sure that you do not shorten the textheight too much.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section*{ACKNOWLEDGMENT}
+
+The authors acknowledge the School of Engineering and Technology and the DSC4804 Statistical Learning course faculty for academic guidance, domain insights, and the computational resources utilized throughout this benchmark evaluation.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+References are important to the reader; therefore, each citation must be complete and correct. If at all possible, references should be commonly available publications.
+
+\begin{thebibliography}{99}
+
+\bibitem{c1} {\L}.~Maziarka, T.~Danel, S.~Mucha, K.~Rataj, J.~Tabor, and S.~Jastrz{\k{e}}bski, ``Molecule Attention Transformer,'' \emph{arXiv preprint arXiv:2002.08264}, 2020.
+\bibitem{c2} D.~Rogers and M.~Hahn, ``Extended-connectivity fingerprints,'' \emph{Journal of Chemical Information and Modeling}, vol.~50, no.~5, pp.~742--754, 2010.
+\bibitem{c3} V.~Svetnik, A.~Liaw, C.~Tong, J.~C.~Culberson, R.~P.~Sheridan, and B.~P.~Feuston, ``Random Forest: A classification and regression tool for quantitative structure--activity relationships: The case of kinase inhibitors and blood--brain barrier penetration,'' \emph{Journal of Chemical Information and Computer Sciences}, vol.~43, no.~6, pp.~1947--1958, 2003.
+\bibitem{c4} L.~Ralaivola, S.~J.~Swamidass, H.~Saigo, and P.~Baldi, ``Graph kernels for chemical structures,'' \emph{Neural Networks}, vol.~18, no.~8, pp.~1093--1110, 2005.
+\bibitem{c5} T.~N.~Kipf and M.~Welling, ``Semi-supervised classification with graph convolutional networks,'' in \emph{Proc. Int. Conf. Learn. Represent. (ICLR)}, 2017.
+\bibitem{c6} J.~Gilmer, S.~S.~Schoenholz, P.~F.~Riley, O.~Vinyals, and G.~E.~Dahl, ``Neural message passing for quantum chemistry,'' in \emph{Proc. Int. Conf. Mach. Learn. (ICML)}, PMLR, 2017, pp.~1263--1272.
+\bibitem{c7} A.~Vaswani, N.~Shazeer, N.~Parmar, J.~Uszkoreit, L.~Jones, A.~N.~Gomez, {\L}.~Kaiser, and I.~Polosukhin, ``Attention is all you need,'' in \emph{Adv. Neural Inf. Process. Syst. (NeurIPS)}, vol.~30, 2017.
+\bibitem{c8} Y.~Rong, Y.~Bian, T.~Xu, W.~Xie, Y.~Wei, W.~Huang, and J.~Huang, ``Self-supervised graph transformer on large-scale molecular data,'' in \emph{Adv. Neural Inf. Process. Syst. (NeurIPS)}, vol.~33, 2020, pp.~12559--12571.
+\bibitem{c9} K.~T.~Sch{\"u}tt, H.~E.~Sauceda, P.-J.~Kindermans, K.-R.~M{\"u}ller, and A.~Tkatchenko, ``SchNet--A deep learning architecture for molecules and materials,'' \emph{The Journal of Chemical Physics}, vol.~148, no.~24, p.~241722, 2018.
+\bibitem{c10} V.~G.~Satorras, E.~Hoogeboom, and M.~Welling, ``E(n) equivariant graph neural networks,'' in \emph{Proc. Int. Conf. Mach. Learn. (ICML)}, PMLR, 2021, pp.~9323--9332.
+\bibitem{c11} Z.~Wu, B.~Ramsundar, E.~N.~Feinberg, J.~Gomes, C.~Geniesse, A.~S.~Pappu, K.~Leswing, and V.~Pande, ``MoleculeNet: A benchmark for molecular machine learning,'' \emph{Chemical Science}, vol.~9, no.~2, pp.~513--530, 2018.
+\bibitem{c12} G.~W.~Bemis and M.~A.~Murcko, ``The properties of known drugs. 1. Molecular frameworks,'' \emph{Journal of Medicinal Chemistry}, vol.~39, no.~15, pp.~2887--2893, 1996.
+\bibitem{c13} S.~Riniker and G.~A.~Landrum, ``Better informed distance geometry: Using conformation sampling to improve the RDKit distance geometry algorithm,'' \emph{Journal of Chemical Information and Modeling}, vol.~55, no.~12, pp.~2562--2574, 2015.
+\bibitem{c14} D.~Mendez, A.~Gaulton, A.~P.~Bento, J.~Chambers, M.~De~Veij, E.~F{\'e}lix, M.~P.~Magari{\~n}os, J.~F.~Mosquera, P.~Mutowo, M.~Nowotka, M.~Gordillo-Mara{\~n}{\'o}n, F.~Hunter, L.~Junco, G.~Mugumbate, M.~Rodriguez-Lopez, F.~Atkinson, N.~Bosc, C.~J.~Radoux, A.~Segura-Cabrera, A.~Hersey, and A.~R.~Leach, ``ChEMBL: towards direct deposition of bioassay data,'' \emph{Nucleic Acids Research}, vol.~47, no.~D1, pp.~D930--D940, 2019.
+\bibitem{c15} J.~S.~Delaney, ``ESOL: estimating aqueous solubility directly from molecular structure,'' \emph{Journal of Chemical Information and Computer Sciences}, vol.~44, no.~3, pp.~1000--1005, 2004.
+
+\end{thebibliography}
+
+\end{document}

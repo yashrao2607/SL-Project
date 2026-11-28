@@ -1,0 +1,3 @@
+ChEMBL Interface Documentation & Terms of Use:
+https://chembl.gitbook.io/chembl-interface-documentation/about
+User notified in chat output on 2026-11-28T13:02:10+05:30.

@@ -27,3 +27,10 @@ Thumbs.db
 .vscode/
 .idea/
 *.log
+
+# ---- Dengue cache, staging zips, scratch test plots ----
+data/dengue/dengue_cache.pkl
+SLGroup_14_Submission/
+*.zip
+slides_review.pdf
+test_*.png
